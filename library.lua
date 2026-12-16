@@ -810,7 +810,7 @@ function library:window(properties)
 	library:apply_theme(name, "accent", "TextColor3")
 
 	local name_glow = library:create("ImageLabel", {
-		Parent = name,
+		Parent = main,
 		Name = "",
 		ImageColor3 = themes.preset.accent,
 		ScaleType = Enum.ScaleType.Slice,
@@ -818,12 +818,16 @@ function library:window(properties)
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
 		Image = "rbxassetid://18245826428",
-		Position = UDim2.new(0, -14, 0, -14),
-		Size = UDim2.new(1, 28, 1, 28),
+		Position = UDim2.new(0, 2, 0, -4),
+		Size = UDim2.new(0, 66, 0, 44),
 		ZIndex = 2,
 		SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
 	})
 	library:apply_theme(name_glow, "accent", "ImageColor3")
+
+	name:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		name_glow.Size = UDim2.new(0, name.AbsoluteSize.X + 28, 0, 44)
+	end)
 
 	if rest_text ~= "" then
 		library:create("TextLabel", {
