@@ -867,7 +867,7 @@ do -- Configs
 		suffix = "",
 	})
 	config:colorpicker({
-		color = Color3.fromHex("#6464FF"),
+		color = Color3.fromHex("#FF6378"),
 		flag = "accent",
 		callback = function(color)
 			library:update_theme("accent", color)

@@ -71,12 +71,12 @@ local themes = {
 	preset = {
 		["outline"] = rgb(32, 32, 38), --
 		["inline"] = rgb(60, 55, 75), --
-		["accent"] = rgb(100, 100, 255), --
+		["accent"] = rgb(255, 99, 120), --
 		["contrast"] = rgb(35, 35, 47),
 		["text"] = rgb(170, 170, 170),
 		["unselected_text"] = rgb(90, 90, 90),
 		["text_outline"] = rgb(0, 0, 0),
-		["glow"] = rgb(100, 100, 255),
+		["glow"] = rgb(255, 99, 120),
 	},
 
 	utility = {
@@ -170,30 +170,7 @@ for _, path in next, library.folders do
 	makefolder(library.directory .. path)
 end
 
-if not isfile(library.directory .. "/fonts/main.ttf") then
-	writefile(
-		library.directory .. "/fonts/main.ttf",
-		game:HttpGet("https://github.com/i77lhm/storage/raw/refs/heads/main/fonts/fs-tahoma-8px.ttf")
-	)
-end
-
-local tahoma = {
-	name = "SmallestPixel7",
-	faces = {
-		{
-			name = "Regular",
-			weight = 400,
-			style = "normal",
-			assetId = getcustomasset(library.directory .. "/fonts/main.ttf"),
-		},
-	},
-}
-
-if not isfile(library.directory .. "/fonts/main_encoded.ttf") then
-	writefile(library.directory .. "/fonts/main_encoded.ttf", http_service:JSONEncode(tahoma))
-end
-
-library.font = Font.new(getcustomasset(library.directory .. "/fonts/main_encoded.ttf"), Enum.FontWeight.Regular)
+library.font = Font.fromEnum(Enum.Font.BuilderSans)
 --
 
 -- functions
