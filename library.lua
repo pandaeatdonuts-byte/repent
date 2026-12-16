@@ -233,46 +233,97 @@ function library:connection(signal, callback)
 end
 
 function library:make_resizable(frame)
-	local Frame = Instance.new("TextButton")
-	Frame.Position = dim2(1, -10, 1, -10)
-	Frame.BorderColor3 = rgb(0, 0, 0)
-	Frame.Size = dim2(0, 10, 0, 10)
-	Frame.BorderSizePixel = 0
-	Frame.BackgroundColor3 = rgb(255, 255, 255)
-	Frame.Parent = frame
-	Frame.BackgroundTransparency = 1
-	Frame.Text = ""
+	local handle = Instance.new("TextButton")
+	handle.Name = "ResizeHandle"
+	handle.Position = dim2(1, -14, 1, -14)
+	handle.BorderColor3 = rgb(0, 0, 0)
+	handle.Size = dim2(0, 14, 0, 14)
+	handle.BorderSizePixel = 0
+	handle.BackgroundColor3 = rgb(255, 255, 255)
+	handle.BackgroundTransparency = 1
+	handle.AutoButtonColor = false
+	handle.ZIndex = 999
+	handle.Text = ""
+	handle.Parent = frame
+
+	-- Subtle bottom-right corner grip indicator
+	local grip_dots = {}
+	local dot_offsets = {
+		{ 10, 10 },
+		{ 6, 10 },
+		{ 10, 6 },
+		{ 2, 10 },
+		{ 6, 6 },
+		{ 10, 2 },
+	}
+	for _, offset in ipairs(dot_offsets) do
+		local dot = Instance.new("Frame")
+		dot.Size = dim2(0, 2, 0, 2)
+		dot.Position = dim2(0, offset[1], 0, offset[2])
+		dot.BorderSizePixel = 0
+		dot.BackgroundColor3 = rgb(75, 75, 75)
+		dot.ZIndex = 1000
+		dot.Parent = handle
+		table.insert(grip_dots, dot)
+	end
 
 	local resizing = false
+	local hovering = false
 	local start_size
-	local start
-	local og_size = frame.Size
+	local start_pos
+	local min_x = frame.Size.X.Offset
+	local min_y = frame.Size.Y.Offset
 
-	Frame.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+	local function update_grip_color()
+		local color = (resizing or hovering) and themes.preset.accent or rgb(75, 75, 75)
+		for _, dot in ipairs(grip_dots) do
+			dot.BackgroundColor3 = color
+		end
+	end
+
+	handle.MouseEnter:Connect(function()
+		hovering = true
+		update_grip_color()
+	end)
+
+	handle.MouseLeave:Connect(function()
+		hovering = false
+		update_grip_color()
+	end)
+
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			resizing = true
-			start = input.Position
+			start_pos = input.Position
 			start_size = frame.Size
+			update_grip_color()
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					resizing = false
+					update_grip_color()
+				end
+			end)
 		end
 	end)
 
-	Frame.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+	library:connection(uis.InputEnded, function(input)
+		if resizing and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 			resizing = false
+			update_grip_color()
 		end
 	end)
 
-	library:connection(uis.InputChanged, function(input, game_event)
-		if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
-			local mouse_pos = vec2(mouse.X, mouse.Y)
-			local viewport_x = camera.ViewportSize.X
-			local viewport_y = camera.ViewportSize.Y
+	library:connection(uis.InputChanged, function(input)
+		if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local viewport_x = math.max(camera.ViewportSize.X, min_x)
+			local viewport_y = math.max(camera.ViewportSize.Y, min_y)
 
-			current_size = dim2(
+			local current_size = dim2(
 				start_size.X.Scale,
-				math.clamp(start_size.X.Offset + (input.Position.X - start.X), og_size.X.Offset, viewport_x),
+				math.clamp(start_size.X.Offset + (input.Position.X - start_pos.X), min_x, viewport_x),
 				start_size.Y.Scale,
-				math.clamp(start_size.Y.Offset + (input.Position.Y - start.Y), og_size.Y.Offset, viewport_y)
+				math.clamp(start_size.Y.Offset + (input.Position.Y - start_pos.Y), min_y, viewport_y)
 			)
 			frame.Size = current_size
 		end
