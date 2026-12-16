@@ -2227,9 +2227,24 @@ function library:window(properties)
 		Scale = 1,
 	})
 	local menu_anim_id = 0
-	local menu_base_pos = nil
+	local menu_base_pos = WINDOW_PATH.Position
 	local menu_open_state = WINDOW_PATH.Visible
+	local menu_animating = false
+	local active_menu_tweens = {}
 	local transparency_cache = setmetatable({}, { __mode = "k" })
+
+	local function cancel_menu_tweens()
+		for _, t in ipairs(active_menu_tweens) do
+			t:Cancel()
+		end
+		table.clear(active_menu_tweens)
+	end
+
+	local function track_tween(instance, props, duration, style, direction)
+		local t = library:tween(instance, props, duration, style, direction)
+		active_menu_tweens[#active_menu_tweens + 1] = t
+		return t
+	end
 
 	local function cache_and_fade(root, hiding, duration)
 		local targets = { root }
@@ -2238,7 +2253,6 @@ function library:window(properties)
 		end
 
 		for _, obj in ipairs(targets) do
-			local props = {}
 			local cached = transparency_cache[obj]
 			if not cached then
 				cached = {}
@@ -2259,32 +2273,15 @@ function library:window(properties)
 					cached.Transparency = obj.Transparency
 				end
 				transparency_cache[obj] = cached
-			elseif hiding then
-				-- refresh current visible baseline before hiding
-				if obj:IsA("GuiObject") and obj.BackgroundTransparency < 0.99 then
-					cached.BackgroundTransparency = obj.BackgroundTransparency
-				end
-				if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) and obj.TextTransparency < 0.99 then
-					cached.TextTransparency = obj.TextTransparency
-					cached.TextStrokeTransparency = obj.TextStrokeTransparency
-				end
-				if (obj:IsA("ImageLabel") or obj:IsA("ImageButton")) and obj.ImageTransparency < 0.99 then
-					cached.ImageTransparency = obj.ImageTransparency
-				end
-				if obj:IsA("ScrollingFrame") and obj.ScrollBarImageTransparency < 0.99 then
-					cached.ScrollBarImageTransparency = obj.ScrollBarImageTransparency
-				end
-				if obj:IsA("UIStroke") and obj.Transparency < 0.99 then
-					cached.Transparency = obj.Transparency
-				end
 			end
 
+			local props = {}
 			for prop, base_val in pairs(cached) do
 				props[prop] = hiding and 1 or base_val
 			end
 
 			if next(props) ~= nil then
-				library:tween(obj, props, duration, hiding and Enum.EasingStyle.Quad or Enum.EasingStyle.Quart, hiding and Enum.EasingDirection.In or Enum.EasingDirection.Out)
+				track_tween(obj, props, duration, hiding and Enum.EasingStyle.Quad or Enum.EasingStyle.Quart, hiding and Enum.EasingDirection.In or Enum.EasingDirection.Out)
 			end
 		end
 	end
@@ -2297,33 +2294,40 @@ function library:window(properties)
 		menu_anim_id += 1
 		local current_id = menu_anim_id
 
-		local shrink_scale = 0.85
-		if bool then
-			local base_pos = menu_base_pos or WINDOW_PATH.Position
-			local w = WINDOW_PATH.Size.X.Offset
-			local h = WINDOW_PATH.Size.Y.Offset
-			local dx = (w * (1 - shrink_scale)) / 2
-			local dy = (h * (1 - shrink_scale)) / 2
+		if not menu_animating and WINDOW_PATH.Visible then
+			menu_base_pos = WINDOW_PATH.Position
+		end
+		cancel_menu_tweens()
+		menu_animating = true
 
-			WINDOW_PATH.Position = UDim2.new(base_pos.X.Scale, base_pos.X.Offset + dx, base_pos.Y.Scale, base_pos.Y.Offset + dy)
-			window_scale.Scale = shrink_scale
+		local shrink_scale = 0.85
+		local w = WINDOW_PATH.Size.X.Offset
+		local h = WINDOW_PATH.Size.Y.Offset
+		local dx = (w * (1 - shrink_scale)) / 2
+		local dy = (h * (1 - shrink_scale)) / 2
+		local shrunk_pos = UDim2.new(menu_base_pos.X.Scale, menu_base_pos.X.Offset + dx, menu_base_pos.Y.Scale, menu_base_pos.Y.Offset + dy)
+
+		if bool then
+			if not WINDOW_PATH.Visible then
+				WINDOW_PATH.Position = shrunk_pos
+				window_scale.Scale = shrink_scale
+			end
 			WINDOW_PATH.Visible = true
 			playerlist.Visible = flags["player_list"] and true or false
 
-			library:tween(window_scale, { Scale = 1 }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			library:tween(WINDOW_PATH, { Position = base_pos }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local scale_tween = track_tween(window_scale, { Scale = 1 }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			track_tween(WINDOW_PATH, { Position = menu_base_pos }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			cache_and_fade(WINDOW_PATH, false, 0.2)
-		else
-			menu_base_pos = WINDOW_PATH.Position
-			local w = WINDOW_PATH.Size.X.Offset
-			local h = WINDOW_PATH.Size.Y.Offset
-			local dx = (w * (1 - shrink_scale)) / 2
-			local dy = (h * (1 - shrink_scale)) / 2
-			local target_pos = UDim2.new(menu_base_pos.X.Scale, menu_base_pos.X.Offset + dx, menu_base_pos.Y.Scale, menu_base_pos.Y.Offset + dy)
 
+			scale_tween.Completed:Connect(function()
+				if menu_anim_id == current_id then
+					menu_animating = false
+				end
+			end)
+		else
 			playerlist.Visible = false
-			local scale_tween = library:tween(window_scale, { Scale = shrink_scale }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-			library:tween(WINDOW_PATH, { Position = target_pos }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+			local scale_tween = track_tween(window_scale, { Scale = shrink_scale }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+			track_tween(WINDOW_PATH, { Position = shrunk_pos }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 			cache_and_fade(WINDOW_PATH, true, 0.16)
 
 			scale_tween.Completed:Connect(function()
@@ -2331,6 +2335,7 @@ function library:window(properties)
 					WINDOW_PATH.Visible = false
 					WINDOW_PATH.Position = menu_base_pos
 					window_scale.Scale = 1
+					menu_animating = false
 				end
 			end)
 		end
