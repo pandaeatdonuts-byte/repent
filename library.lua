@@ -607,6 +607,61 @@ function library:window(properties)
 	})
 
 	cfg["tab_holder"] = tab_buttons
+	cfg["tab_main"] = main
+
+	local tab_indicator = library:create("Frame", {
+		Parent = main,
+		Name = "",
+		BorderColor3 = Color3.fromRGB(0, 0, 0),
+		Size = UDim2.new(0, 0, 0, 2),
+		Position = UDim2.new(0, 0, 0, 0),
+		ZIndex = 4,
+		Visible = false,
+		BorderSizePixel = 0,
+		BackgroundColor3 = themes.preset.accent,
+	})
+	library:apply_theme(tab_indicator, "accent", "BackgroundColor3")
+
+	local tab_indicator_glow = library:create("ImageLabel", {
+		Parent = tab_indicator,
+		Name = "",
+		ImageColor3 = themes.preset.accent,
+		ScaleType = Enum.ScaleType.Slice,
+		ImageTransparency = 0.8999999761581421,
+		BorderColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		Image = "http://www.roblox.com/asset/?id=18245826428",
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, -20, 0, -20),
+		Size = UDim2.new(1, 40, 1, 40),
+		ZIndex = 4,
+		BorderSizePixel = 0,
+		SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+	})
+	library:apply_theme(tab_indicator_glow, "accent", "ImageColor3")
+
+	local tab_indicator_depth = library:create("Frame", {
+		Parent = tab_indicator,
+		Name = "",
+		BackgroundTransparency = 0.5,
+		Position = UDim2.new(0, 0, 0, 1),
+		BorderColor3 = Color3.fromRGB(0, 0, 0),
+		Size = UDim2.new(1, 0, 0, 1),
+		ZIndex = 4,
+		BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+	})
+
+	cfg["tab_indicator"] = tab_indicator
+
+	main:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if library.current_tab and library.current_tab[4] and tab_indicator.Visible then
+			local active_line = library.current_tab[4]
+			local rel_pos = active_line.AbsolutePosition - main.AbsolutePosition
+			tab_indicator.Position = UDim2.new(0, rel_pos.X, 0, rel_pos.Y)
+			tab_indicator.Size = UDim2.new(0, active_line.AbsoluteSize.X, 0, 2)
+		end
+	end)
 
 	local list = library:create("UIListLayout", {
 		Parent = tab_buttons,
@@ -2516,8 +2571,6 @@ function library:tab(properties)
 		BackgroundColor3 = rgb(57, 57, 57),
 	})
 
-	library:apply_theme(line, "accent", "BackgroundColor3")
-
 	local glow = library:create("ImageLabel", {
 		Parent = line,
 		Name = "",
@@ -2683,21 +2736,47 @@ function library:tab(properties)
 		if prev_tab_data then
 			local button = prev_tab_data[1]
 			button.TextColor3 = themes.preset.unselected_text
-
-			local parent = button:FindFirstChildOfClass("Frame")
-			parent.BackgroundColor3 = rgb(57, 57, 57)
-			parent:FindFirstChildOfClass("ImageLabel").Visible = false
 		end
 
 		library.current_tab = {
 			TAB_BUTTON,
 			TAB,
 			tab_index,
+			line,
 		}
 
-		line.BackgroundColor3 = themes.preset.accent
-		glow.Visible = true
 		TAB_BUTTON.TextColor3 = themes.preset.text
+
+		local indicator = self.tab_indicator
+		local tab_main = self.tab_main
+		if indicator and tab_main then
+			local function move_indicator(animate)
+				local rel_pos = line.AbsolutePosition - tab_main.AbsolutePosition
+				local target_pos = UDim2.new(0, rel_pos.X, 0, rel_pos.Y)
+				local target_size = UDim2.new(0, line.AbsoluteSize.X, 0, 2)
+				if animate and indicator.Visible then
+					tween_service:Create(
+						indicator,
+						TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+						{ Position = target_pos, Size = target_size }
+					):Play()
+				else
+					indicator.Position = target_pos
+					indicator.Size = target_size
+					indicator.Visible = true
+				end
+			end
+
+			if line.AbsoluteSize.X == 0 then
+				task.defer(function()
+					if library.current_tab and library.current_tab[1] == TAB_BUTTON then
+						move_indicator(false)
+					end
+				end)
+			else
+				move_indicator(prev_tab_data ~= nil)
+			end
+		end
 
 		if prev_tab_data and prev_tab_data[2] and prev_tab_data[2] ~= TAB then
 			local prev_frame = prev_tab_data[2]
