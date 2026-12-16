@@ -170,7 +170,7 @@ for _, path in next, library.folders do
 	makefolder(library.directory .. path)
 end
 
-library.font = Font.fromEnum(Enum.Font.BuilderSans)
+library.font = Font.fromEnum(Enum.Font.Ubuntu)
 --
 
 -- functions
