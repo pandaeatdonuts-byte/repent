@@ -1,10 +1,10 @@
 local library = loadstring(
 	game:HttpGet("https://raw.githubusercontent.com/pandaeatdonuts-byte/repent/refs/heads/main/library.lua?t=" .. tostring(os.time()))
 )()
-local flags = library.flags -- access flags from here.
+local flags = library.flags
 
 local window = library:window({
-	name = "repent",
+	name = "repent - discord.gg/ragecheat                                                                         undetected ❤️‍🩹",
 	size = UDim2.fromOffset(500, 650),
 })
 
@@ -854,7 +854,7 @@ do -- Configs
 	})
 	config:keybind({
 		name = "UI Bind",
-		default = Enum.KeyCode.End,
+		default = Enum.KeyCode.RightShift,
 		display = "menu",
 		callback = window.set_menu_visibility,
 	})
