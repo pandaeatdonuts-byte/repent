@@ -3834,7 +3834,7 @@ function library:toggle(properties)
 				glow.Visible = true
 			end
 			local t1 = tween_service:Create(icon_2, info, { BackgroundTransparency = 0 })
-			local t2 = tween_service:Create(glow, info, { ImageTransparency = 0.5 })
+			local t2 = tween_service:Create(glow, info, { ImageTransparency = 0.85 })
 			local t3 = tween_service:Create(object, info, { TextColor3 = Color3.fromRGB(230, 230, 230) })
 			toggle_tweens = { t1, t2, t3 }
 			t1:Play()
