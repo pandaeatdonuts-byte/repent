@@ -560,7 +560,7 @@ function library:window(properties)
 	--
 
 	-- window
-	local inline1 = library:create("Frame", {
+	local inline1 = library:create("CanvasGroup", {
 		Parent = library.gui,
 		Name = "",
 		Active = true,
@@ -569,6 +569,7 @@ function library:window(properties)
 		BorderColor3 = Color3.fromRGB(8, 8, 8),
 		ZIndex = 2,
 		Size = cfg.size,
+		GroupTransparency = 0,
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 	})
 	table.insert(library.main_frame, inline1)
@@ -2266,10 +2267,48 @@ function library:window(properties)
 		__holder.Visible = bool
 	end
 
-	function cfg.set_menu_visibility(bool, pl)
-		WINDOW_PATH.Visible = bool
+	local menu_open_state = WINDOW_PATH.Visible
+	local active_fade_tween = nil
 
-		playerlist.Visible = flags["player_list"] and bool or false
+	function cfg.set_menu_visibility(bool, pl)
+		if menu_open_state == bool then
+			return
+		end
+		menu_open_state = bool
+
+		if active_fade_tween then
+			active_fade_tween:Cancel()
+			active_fade_tween = nil
+		end
+
+		if bool then
+			if not WINDOW_PATH.Visible then
+				WINDOW_PATH.GroupTransparency = 1
+				WINDOW_PATH.Visible = true
+			end
+			playerlist.Visible = flags["player_list"] and true or false
+			active_fade_tween = tween_service:Create(
+				WINDOW_PATH,
+				TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+				{ GroupTransparency = 0 }
+			)
+			active_fade_tween:Play()
+		else
+			playerlist.Visible = false
+			local fade_out = tween_service:Create(
+				WINDOW_PATH,
+				TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ GroupTransparency = 1 }
+			)
+			active_fade_tween = fade_out
+			fade_out:Play()
+			fade_out.Completed:Connect(function()
+				if active_fade_tween == fade_out and not menu_open_state then
+					WINDOW_PATH.Visible = false
+					WINDOW_PATH.GroupTransparency = 0
+				end
+			end)
+		end
 	end
 
 	return setmetatable(cfg, library)
