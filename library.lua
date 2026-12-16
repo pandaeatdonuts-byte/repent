@@ -599,7 +599,7 @@ function library:window(properties)
 		Name = "",
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 16, 0, 4),
+		Position = UDim2.new(0, 16, 0, 32),
 		Size = UDim2.new(1, -32, 0, 0),
 		ZIndex = 2,
 		BorderSizePixel = 0,
@@ -621,9 +621,9 @@ function library:window(properties)
 	local tab_inline = library:create("Frame", {
 		Parent = main,
 		Name = "",
-		Position = UDim2.new(0, 15, 0, 33),
+		Position = UDim2.new(0, 15, 0, 61),
 		BorderColor3 = Color3.fromRGB(19, 19, 19),
-		Size = UDim2.new(1, -30, 1, -48),
+		Size = UDim2.new(1, -30, 1, -76),
 		BorderSizePixel = 0,
 		BackgroundColor3 = Color3.fromRGB(19, 19, 19),
 	})
@@ -651,21 +651,24 @@ function library:window(properties)
 	library:apply_theme(accent_line, "accent", "BackgroundColor3")
 
 	local name = library:create("TextLabel", {
-		Parent = inline1,
+		Parent = main,
 		Name = "",
 		FontFace = library.font,
-		TextColor3 = Color3.fromRGB(170, 170, 170),
+		TextColor3 = themes.preset.accent,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		Text = cfg.name,
 		TextStrokeTransparency = 0.5,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, -1),
-		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 16, 0, 10),
+		Size = UDim2.new(1, -32, 0, 16),
 		ZIndex = 2,
-		TextSize = 12,
+		TextSize = 13,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	})
+
+	library:apply_theme(name, "accent", "TextColor3")
 
 	local glow = library:create("ImageLabel", {
 		Parent = inline1,
