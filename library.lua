@@ -93,6 +93,7 @@ local themes = {
 			["ImageColor3"] = {},
 			["BorderColor3"] = {},
 			["ScrollBarImageColor3"] = {},
+			["Color"] = {},
 		},
 		["contrast"] = {
 			["Color"] = {},
@@ -165,9 +166,22 @@ local keys = {
 }
 
 library.__index = library
+library.unloaded = false
 
-for _, path in next, library.folders do
-	makefolder(library.directory .. path)
+if isfolder and makefolder then
+	if not isfolder(library.directory) then
+		makefolder(library.directory)
+	end
+	for _, path in next, library.folders do
+		local full_path = library.directory .. path
+		if not isfolder(full_path) then
+			makefolder(full_path)
+		end
+	end
+else
+	for _, path in next, library.folders do
+		makefolder(library.directory .. path)
+	end
 end
 
 library.font = Font.fromEnum(Enum.Font.Ubuntu)
@@ -180,6 +194,7 @@ function library.to_screen_point(position)
 end
 
 function library:unload()
+	library.unloaded = true
 	library.gui:Destroy()
 
 	for _, connection in library.connections do
@@ -266,9 +281,16 @@ end
 
 function library:new_item(class, properties)
 	local ins = Instance.new(class)
+	local parent = properties.Parent
 
-	for _, v in next, properties do
-		ins[_] = v
+	for prop, v in next, properties do
+		if prop ~= "Parent" then
+			ins[prop] = v
+		end
+	end
+
+	if parent ~= nil then
+		ins.Parent = parent
 	end
 
 	table.insert(library.instances, ins)
@@ -360,6 +382,12 @@ function library:round(number, float)
 end
 
 function library:apply_theme(instance, theme, property)
+	if not themes.utility[theme] then
+		themes.utility[theme] = {}
+	end
+	if not themes.utility[theme][property] then
+		themes.utility[theme][property] = {}
+	end
 	table.insert(themes.utility[theme][property], instance)
 end
 
@@ -385,19 +413,33 @@ end
 
 function library:create(instance, options)
 	local ins = Instance.new(instance)
+	local parent = options.Parent
 
 	for prop, value in next, options do
-		ins[prop] = value
+		if prop ~= "Parent" then
+			ins[prop] = value
+		end
+	end
+
+	if parent ~= nil then
+		ins.Parent = parent
 	end
 
 	return ins
 end
 --
 
+do
+	local existing = coregui:FindFirstChild("RepentUI")
+	if existing then
+		existing:Destroy()
+	end
+end
+
 library.gui = library:create("ScreenGui", {
-	Enabled = true,
+	Enabled = false,
 	Parent = coregui,
-	Name = "",
+	Name = "RepentUI",
 	DisplayOrder = 2,
 	ZIndexBehavior = 1,
 })
@@ -547,14 +589,18 @@ function library:window(properties)
 	library:apply_theme(glow, "accent", "ImageColor3")
 
 	task.spawn(function()
-		while true do
+		while not library.unloaded and library.gui.Parent do
 			if __holder.Visible then
 				for i = 1, #animated_text do
+					if library.unloaded or not __holder.Visible then
+						break
+					end
 					task.wait(0.2)
 					name.Text = animated_text[i]
 				end
+			else
+				task.wait(0.5)
 			end
-			task.wait(0.2)
 		end
 	end)
 	--
@@ -767,17 +813,22 @@ function library:window(properties)
 	})
 
 	task.spawn(function()
-		while true do
+		while not library.unloaded and library.gui.Parent do
 			if flags["color_picker_anim_speed"] then
-				library.sin = math.abs(math.sin(tick() * flags["color_picker_anim_speed"]))
+				local t = tick()
+				library.sin = math.abs(math.sin(t * flags["color_picker_anim_speed"]))
 
-				TEXT_ANIMATION_GRADIENT.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(math.abs(math.sin(tick())), themes.preset.accent),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-				})
+				if __holder.Visible then
+					TEXT_ANIMATION_GRADIENT.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+						ColorSequenceKeypoint.new(math.abs(math.sin(t)), themes.preset.accent),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+					})
+				end
+				task.wait()
+			else
+				task.wait(0.25)
 			end
-			task.wait()
 		end
 	end)
 	--
@@ -1502,7 +1553,8 @@ function library:window(properties)
 	local player_buttons = {}
 
 	function library.get_priority(player)
-		return player_buttons[player.Name].priority.Text
+		local entry = player_buttons[player.Name]
+		return entry and entry.priority and entry.priority.Text or "Neutral"
 	end
 
 	local playerlist = library:create("Frame", {
@@ -2096,16 +2148,38 @@ function library:window(properties)
 		end)
 	end
 
-	for _, player in next, players:GetPlayers() do
-		create_player(player)
+	local playerlist_populated = false
+	local function populate_playerlist()
+		if playerlist_populated then
+			return
+		end
+		playerlist_populated = true
+		task.spawn(function()
+			for idx, player in ipairs(players:GetPlayers()) do
+				if library.unloaded or not library.gui.Parent then
+					return
+				end
+				if not player_buttons[player.Name] then
+					create_player(player)
+				end
+				if idx % 8 == 0 then
+					task.wait()
+				end
+			end
+		end)
 	end
 
 	library:connection(players.PlayerAdded, function(player)
-		create_player(player)
+		if playerlist_populated and not player_buttons[player.Name] then
+			create_player(player)
+		end
 	end)
 
 	library:connection(players.PlayerRemoving, function(player)
-		player_buttons[player.Name].instance:Destroy()
+		if player_buttons[player.Name] and player_buttons[player.Name].instance then
+			player_buttons[player.Name].instance:Destroy()
+			player_buttons[player.Name] = nil
+		end
 	end)
 	--
 
@@ -2260,6 +2334,9 @@ function library:window(properties)
 	end
 
 	function cfg.toggle_playerlist(bool)
+		if bool then
+			populate_playerlist()
+		end
 		playerlist.Visible = bool
 	end
 
@@ -2510,6 +2587,8 @@ function library:window(properties)
 			end)
 		end
 	end
+
+	library.gui.Enabled = true
 
 	return setmetatable(cfg, library)
 end
@@ -4983,7 +5062,7 @@ function library:colorpicker(properties)
 	library.config_flags[cfg.flag] = cfg.set
 
 	task.spawn(function()
-		while true do
+		while not library.unloaded and library.gui.Parent do
 			if selected ~= "normal" then
 				cfg.set(
 					hsv(
@@ -4993,8 +5072,10 @@ function library:colorpicker(properties)
 					),
 					selected == "fade_alpha" and library.sin
 				)
+				task.wait()
+			else
+				task.wait(0.25)
 			end
-			task.wait()
 		end
 	end)
 
