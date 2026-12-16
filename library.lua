@@ -2788,19 +2788,11 @@ function library:tab(properties)
 	function cfg.open_tab()
 		if library.current_tab and library.current_tab[1] ~= TAB_BUTTON then
 			local button = library.current_tab[1]
-			library:tween(button, { TextColor3 = themes.preset.unselected_text }, 0.16)
+			button.TextColor3 = themes.preset.unselected_text
 
 			local parent = button:FindFirstChildOfClass("Frame")
-			library:tween(parent, { BackgroundColor3 = rgb(57, 57, 57) }, 0.16)
-			local prev_glow = parent:FindFirstChildOfClass("ImageLabel")
-			if prev_glow then
-				local t = library:tween(prev_glow, { ImageTransparency = 1 }, 0.14)
-				t.Completed:Connect(function()
-					if library.current_tab and library.current_tab[1] ~= button then
-						prev_glow.Visible = false
-					end
-				end)
-			end
+			parent.BackgroundColor3 = rgb(57, 57, 57)
+			parent:FindFirstChildOfClass("ImageLabel").Visible = false
 
 			library.current_tab[2].Visible = false
 		end
@@ -2810,16 +2802,10 @@ function library:tab(properties)
 			TAB,
 		}
 
-		library:tween(line, { BackgroundColor3 = themes.preset.accent }, 0.18)
-		glow.ImageTransparency = 1
+		line.BackgroundColor3 = themes.preset.accent
 		glow.Visible = true
-		library:tween(glow, { ImageTransparency = 0 }, 0.2)
-		library:tween(TAB_BUTTON, { TextColor3 = themes.preset.text }, 0.18)
-
-		local base_tab_pos = TAB.Position
-		TAB.Position = UDim2.new(base_tab_pos.X.Scale, base_tab_pos.X.Offset, base_tab_pos.Y.Scale, base_tab_pos.Y.Offset + 6)
+		TAB_BUTTON.TextColor3 = themes.preset.text
 		TAB.Visible = true
-		library:tween(TAB, { Position = base_tab_pos }, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
 		if library.current_element_open and library.current_element_open ~= cfg then
 			library.current_element_open.set_visible(false)
@@ -2827,18 +2813,6 @@ function library:tab(properties)
 			library.current_element_open = nil
 		end
 	end
-
-	TAB_BUTTON.MouseEnter:Connect(function()
-		if not library.current_tab or library.current_tab[1] ~= TAB_BUTTON then
-			library:tween(TAB_BUTTON, { TextColor3 = rgb(135, 135, 135) }, 0.14)
-		end
-	end)
-
-	TAB_BUTTON.MouseLeave:Connect(function()
-		if not library.current_tab or library.current_tab[1] ~= TAB_BUTTON then
-			library:tween(TAB_BUTTON, { TextColor3 = themes.preset.unselected_text }, 0.14)
-		end
-	end)
 
 	TAB_BUTTON.MouseButton1Click:Connect(cfg.open_tab)
 
@@ -3471,37 +3445,13 @@ function library:toggle(properties)
 	--
 
 	function cfg.set(bool)
-		cfg.enabled = bool
-		if bool then
-			icon_2.Visible = true
-			glow.Visible = true
-			library:tween(icon_2, { BackgroundTransparency = 0 }, 0.16)
-			library:tween(glow, { ImageTransparency = 0 }, 0.18)
-			library:tween(object, { TextColor3 = rgb(225, 225, 225) }, 0.16)
-		else
-			local t = library:tween(icon_2, { BackgroundTransparency = 1 }, 0.14)
-			library:tween(glow, { ImageTransparency = 1 }, 0.14)
-			library:tween(object, { TextColor3 = themes.preset.text }, 0.16)
-			t.Completed:Connect(function()
-				if not cfg.enabled then
-					icon_2.Visible = false
-					glow.Visible = false
-				end
-			end)
-		end
+		icon_2.Visible = bool
+		glow.Visible = bool
 
 		flags[cfg.flag] = bool
 
 		cfg.callback(bool)
 	end
-
-	library:connection(object.MouseEnter, function()
-		library:tween(object, { TextColor3 = rgb(240, 240, 240) }, 0.12)
-	end)
-
-	library:connection(object.MouseLeave, function()
-		library:tween(object, { TextColor3 = cfg.enabled and rgb(225, 225, 225) or themes.preset.text }, 0.12)
-	end)
 
 	library:connection(object.MouseButton1Click, function()
 		cfg.enabled = not cfg.enabled
@@ -3719,20 +3669,12 @@ function library:slider(properties)
 
 		cfg.value = math.clamp(library:round(value, cfg.intervals), cfg.min, cfg.max)
 
-		library:tween(fill_inline, { Size = dim2((cfg.value - cfg.min) / (cfg.max - cfg.min), 0, 1, 0) }, 0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		fill_inline.Size = dim2((cfg.value - cfg.min) / (cfg.max - cfg.min), 0, 1, 0)
 		VALUE_TEXT.Text = tostring(cfg.value) .. cfg.suffix
 		flags[cfg.flag] = cfg.value
 
 		cfg.callback(flags[cfg.flag])
 	end
-
-	slider_inline.MouseEnter:Connect(function()
-		library:tween(slider, { BackgroundColor3 = Color3.fromRGB(30, 30, 30) }, 0.12)
-	end)
-
-	slider_inline.MouseLeave:Connect(function()
-		library:tween(slider, { BackgroundColor3 = Color3.fromRGB(22, 22, 22) }, 0.12)
-	end)
 
 	library:connection(uis.InputChanged, function(input)
 		if cfg.dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
@@ -3968,15 +3910,8 @@ function library:dropdown(properties)
 	-- })
 	--
 
-	local dropdown_scale = library:create("UIScale", {
-		Parent = content_inline,
-		Scale = 1,
-	})
-	local dropdown_anim_id = 0
-
 	function cfg.set_visible(bool)
-		dropdown_anim_id += 1
-		local current_id = dropdown_anim_id
+		content_inline.Visible = bool
 
 		icon.Text = bool and "-" or "+"
 		icon.TextSize = bool and 12 or 8
@@ -3992,17 +3927,6 @@ function library:dropdown(properties)
 			end
 
 			library.current_element_open = cfg
-			dropdown_scale.Scale = 0.92
-			content_inline.Visible = true
-			library:tween(dropdown_scale, { Scale = 1 }, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		else
-			local t = library:tween(dropdown_scale, { Scale = 0.92 }, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			t.Completed:Connect(function()
-				if dropdown_anim_id == current_id and not cfg.open then
-					content_inline.Visible = false
-					dropdown_scale.Scale = 1
-				end
-			end)
 		end
 	end
 
@@ -4015,9 +3939,9 @@ function library:dropdown(properties)
 			if v.Text == value or (is_table and table.find(value, v.Text)) then
 				table.insert(selected, v.Text)
 				cfg.multi_items = selected
-				library:tween(v, { BackgroundTransparency = 0, TextColor3 = rgb(235, 235, 235) }, 0.12)
+				v.BackgroundTransparency = 0
 			else
-				library:tween(v, { BackgroundTransparency = 1, TextColor3 = rgb(170, 170, 170) }, 0.12)
+				v.BackgroundTransparency = 1
 			end
 		end
 
@@ -4601,19 +4525,9 @@ function library:colorpicker(properties)
 	})
 	--
 
-	local picker_scale = library:create("UIScale", {
-		Parent = picker_inline,
-		Scale = 1,
-	})
-	local picker_anim_id = 0
-
 	function cfg.set_visible(bool)
-		picker_anim_id += 1
-		local current_id = picker_anim_id
+		picker_inline.Visible = bool
 		content_inline.Visible = false
-
-		picker_inline.Position = dim2(0, icon_inline.AbsolutePosition.X + 1, 0, icon_inline.AbsolutePosition.Y + 17)
-		content_inline.Position = dim2(0, icon_inline.AbsolutePosition.X + 20, 0, icon_inline.AbsolutePosition.Y)
 
 		if bool then
 			if library.current_element_open and library.current_element_open ~= cfg then
@@ -4622,18 +4536,10 @@ function library:colorpicker(properties)
 			end
 
 			library.current_element_open = cfg
-			picker_scale.Scale = 0.9
-			picker_inline.Visible = true
-			library:tween(picker_scale, { Scale = 1 }, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		else
-			local t = library:tween(picker_scale, { Scale = 0.9 }, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			t.Completed:Connect(function()
-				if picker_anim_id == current_id and not cfg.open then
-					picker_inline.Visible = false
-					picker_scale.Scale = 1
-				end
-			end)
 		end
+
+		picker_inline.Position = dim2(0, icon_inline.AbsolutePosition.X + 1, 0, icon_inline.AbsolutePosition.Y + 17)
+		content_inline.Position = dim2(0, icon_inline.AbsolutePosition.X + 20, 0, icon_inline.AbsolutePosition.Y)
 	end
 
 	icon_inline.MouseButton1Click:Connect(function()
@@ -5062,15 +4968,8 @@ function library:keybind(properties)
 	})
 	--
 
-	local keybind_scale = library:create("UIScale", {
-		Parent = content_inline,
-		Scale = 1,
-	})
-	local keybind_anim_id = 0
-
 	function cfg.set_visible(bool)
-		keybind_anim_id += 1
-		local current_id = keybind_anim_id
+		content_inline.Visible = bool
 
 		if bool then
 			if library.current_element_open and library.current_element_open ~= cfg then
@@ -5079,17 +4978,6 @@ function library:keybind(properties)
 			end
 
 			library.current_element_open = cfg
-			keybind_scale.Scale = 0.9
-			content_inline.Visible = true
-			library:tween(keybind_scale, { Scale = 1 }, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		else
-			local t = library:tween(keybind_scale, { Scale = 0.9 }, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			t.Completed:Connect(function()
-				if keybind_anim_id == current_id and not cfg.open then
-					content_inline.Visible = false
-					keybind_scale.Scale = 1
-				end
-			end)
 		end
 	end
 
@@ -5364,19 +5252,7 @@ function library:button(properties)
 		BackgroundColor3 = Color3.fromRGB(38, 38, 38),
 	})
 
-	button.MouseEnter:Connect(function()
-		library:tween(button, { BackgroundColor3 = Color3.fromRGB(48, 48, 48), TextColor3 = Color3.fromRGB(225, 225, 225) }, 0.12)
-	end)
-
-	button.MouseLeave:Connect(function()
-		library:tween(button, { BackgroundColor3 = Color3.fromRGB(38, 38, 38), TextColor3 = Color3.fromRGB(170, 170, 170) }, 0.12)
-	end)
-
 	button.MouseButton1Click:Connect(function()
-		local flash = library:tween(button, { BackgroundColor3 = themes.preset.accent, TextColor3 = Color3.fromRGB(255, 255, 255) }, 0.08)
-		flash.Completed:Connect(function()
-			library:tween(button, { BackgroundColor3 = Color3.fromRGB(38, 38, 38), TextColor3 = Color3.fromRGB(170, 170, 170) }, 0.18)
-		end)
 		cfg.callback()
 	end)
 
@@ -5423,26 +5299,6 @@ function library:textbox(properties)
 		TextSize = 12,
 		BackgroundColor3 = Color3.fromRGB(38, 38, 38),
 	})
-
-	textbox.MouseEnter:Connect(function()
-		if not textbox:IsFocused() then
-			library:tween(textbox, { BackgroundColor3 = Color3.fromRGB(46, 46, 46) }, 0.12)
-		end
-	end)
-
-	textbox.MouseLeave:Connect(function()
-		if not textbox:IsFocused() then
-			library:tween(textbox, { BackgroundColor3 = Color3.fromRGB(38, 38, 38) }, 0.12)
-		end
-	end)
-
-	textbox.Focused:Connect(function()
-		library:tween(textbox, { BackgroundColor3 = Color3.fromRGB(50, 50, 50), BorderColor3 = themes.preset.accent }, 0.14)
-	end)
-
-	textbox.FocusLost:Connect(function()
-		library:tween(textbox, { BackgroundColor3 = Color3.fromRGB(38, 38, 38), BorderColor3 = Color3.fromRGB(56, 56, 56) }, 0.14)
-	end)
 
 	textbox:GetPropertyChangedSignal("Text"):Connect(function()
 		flags[cfg.flag] = textbox.text
