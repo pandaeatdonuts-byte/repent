@@ -4324,6 +4324,8 @@ function library:dropdown(properties)
 		Text = "option 1, option 3",
 		TextStrokeTransparency = 0.5,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ClipsDescendants = true,
 		Size = UDim2.new(1, -4, 1, -4),
 		Position = UDim2.new(0, 2, 0, 2),
 		TextSize = 12,
@@ -4334,20 +4336,22 @@ function library:dropdown(properties)
 		Parent = dropdown,
 		Name = "",
 		PaddingLeft = UDim.new(0, 5),
+		PaddingRight = UDim.new(0, 16),
 	})
 
 	local icon = library:create("TextLabel", {
-		Parent = dropdown,
+		Parent = dropdown_inline,
 		Name = "",
 		FontFace = library.font,
 		TextColor3 = Color3.fromRGB(170, 170, 170),
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		Text = "+",
 		TextStrokeTransparency = 0.5,
-		Size = UDim2.new(0, 1, 1, 0),
+		Size = UDim2.new(0, 1, 1, -4),
 		BackgroundTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.new(1, -6, 0, -1),
+		Position = UDim2.new(1, -8, 0, 1),
+		ZIndex = 3,
 		BorderSizePixel = 0,
 		TextSize = 8,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -4367,7 +4371,7 @@ function library:dropdown(properties)
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Visible = false,
-		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
 		BackgroundColor3 = Color3.fromRGB(8, 8, 8),
 	})
 
@@ -4381,7 +4385,7 @@ function library:dropdown(properties)
 	end)
 
 	dropdown_inline:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		content_inline.Size = UDim2.new(0, dropdown_inline.AbsoluteSize.X, 0, 0)
+		content_inline.Size = UDim2.new(0, dropdown_inline.AbsoluteSize.X, 0, content_inline.Size.Y.Offset)
 	end)
 
 	local content = library:create("Frame", {
@@ -4440,8 +4444,16 @@ function library:dropdown(properties)
 	-- })
 	--
 
+	local dropdown_tween
+	local function get_content_height()
+		return math.max(UIListLayout.AbsoluteContentSize.Y + 12, 16)
+	end
+
 	function cfg.set_visible(bool)
-		content_inline.Visible = bool
+		if dropdown_tween then
+			dropdown_tween:Cancel()
+			dropdown_tween = nil
+		end
 
 		icon.Text = bool and "-" or "+"
 		icon.TextSize = bool and 12 or 8
@@ -4457,6 +4469,26 @@ function library:dropdown(properties)
 			end
 
 			library.current_element_open = cfg
+			content_inline.Visible = true
+			local target_height = get_content_height()
+			dropdown_tween = tween_service:Create(
+				content_inline,
+				TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				{ Size = UDim2.new(0, dropdown_inline.AbsoluteSize.X, 0, target_height) }
+			)
+			dropdown_tween:Play()
+		else
+			dropdown_tween = tween_service:Create(
+				content_inline,
+				TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				{ Size = UDim2.new(0, dropdown_inline.AbsoluteSize.X, 0, 0) }
+			)
+			dropdown_tween.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed and not cfg.open then
+					content_inline.Visible = false
+				end
+			end)
+			dropdown_tween:Play()
 		end
 	end
 
@@ -4499,6 +4531,8 @@ function library:dropdown(properties)
 				TextStrokeTransparency = 0.5,
 				Size = UDim2.new(1, 0, 0, 14),
 				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ClipsDescendants = true,
 				Position = UDim2.new(0, 2, 0, 2),
 				BorderSizePixel = 0,
 				TextSize = 12,
@@ -4509,6 +4543,7 @@ function library:dropdown(properties)
 				Parent = op3,
 				Name = "",
 				PaddingLeft = UDim.new(0, 5),
+				PaddingRight = UDim.new(0, 5),
 			})
 
 			table.insert(cfg.option_instances, op3)
