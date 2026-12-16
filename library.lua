@@ -405,7 +405,7 @@ library.gui = library:create("ScreenGui", {
 -- library functions
 function library:window(properties)
 	local cfg = {
-		name = properties.Name or properties.name or properties.Title or properties.title or "sp4m.wtf",
+		name = properties.Name or properties.name or properties.Title or properties.title or "repent",
 		size = properties.Size or properties.size or dim2(0, 500, 0, 650),
 	}
 
@@ -2548,12 +2548,17 @@ function library:tab(properties)
 	--
 
 	-- Tab Instances
+	self.tab_instance_holder.ClipsDescendants = true
+	self.tab_count = (self.tab_count or 0) + 1
+	local tab_index = self.tab_count
+
 	local TAB = library:create("Frame", {
 		Parent = self.tab_instance_holder,
 		Name = "",
 		Visible = false,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 0, 0, 0),
 		Size = UDim2.new(1, 0, 1, 0),
 		BorderSizePixel = 0,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -2664,26 +2669,57 @@ function library:tab(properties)
 	--
 
 	function cfg.open_tab()
-		if library.current_tab and library.current_tab[1] ~= TAB_BUTTON then
-			local button = library.current_tab[1]
+		if library.current_tab and library.current_tab[1] == TAB_BUTTON then
+			return
+		end
+
+		local prev_tab_data = library.current_tab
+		library.tab_anim_id = (library.tab_anim_id or 0) + 1
+		local current_anim_id = library.tab_anim_id
+
+		if prev_tab_data then
+			local button = prev_tab_data[1]
 			button.TextColor3 = themes.preset.unselected_text
 
 			local parent = button:FindFirstChildOfClass("Frame")
 			parent.BackgroundColor3 = rgb(57, 57, 57)
 			parent:FindFirstChildOfClass("ImageLabel").Visible = false
-
-			library.current_tab[2].Visible = false
 		end
 
 		library.current_tab = {
 			TAB_BUTTON,
 			TAB,
+			tab_index,
 		}
 
 		line.BackgroundColor3 = themes.preset.accent
 		glow.Visible = true
 		TAB_BUTTON.TextColor3 = themes.preset.text
-		TAB.Visible = true
+
+		if prev_tab_data and prev_tab_data[2] and prev_tab_data[2] ~= TAB then
+			local prev_frame = prev_tab_data[2]
+			local prev_index = prev_tab_data[3] or 1
+			local dir = tab_index < prev_index and -1 or 1
+			local slide_info = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+			TAB.Position = UDim2.new(dir, 0, 0, 0)
+			TAB.Visible = true
+
+			local out_tween = tween_service:Create(prev_frame, slide_info, { Position = UDim2.new(-dir, 0, 0, 0) })
+			local in_tween = tween_service:Create(TAB, slide_info, { Position = UDim2.new(0, 0, 0, 0) })
+			out_tween:Play()
+			in_tween:Play()
+
+			out_tween.Completed:Connect(function()
+				if not library.current_tab or library.current_tab[2] ~= prev_frame then
+					prev_frame.Visible = false
+					prev_frame.Position = UDim2.new(0, 0, 0, 0)
+				end
+			end)
+		else
+			TAB.Position = UDim2.new(0, 0, 0, 0)
+			TAB.Visible = true
+		end
 
 		if library.current_element_open and library.current_element_open ~= cfg then
 			library.current_element_open.set_visible(false)

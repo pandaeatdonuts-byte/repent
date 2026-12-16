@@ -3,7 +3,7 @@ local library =
 local flags = library.flags -- access flags from here.
 
 local window = library:window({
-	name = "vaderpaste",
+	name = "repent",
 	size = UDim2.fromOffset(500, 650),
 })
 
