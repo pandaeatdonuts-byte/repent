@@ -564,7 +564,7 @@ function library:window(properties)
 		Parent = library.gui,
 		Name = "",
 		Active = true,
-		Draggable = true,
+		Draggable = false,
 		Position = UDim2.new(0.5, -cfg.size.X.Offset / 2, 0.5, -cfg.size.Y.Offset / 2),
 		BorderColor3 = Color3.fromRGB(8, 8, 8),
 		ZIndex = 2,
@@ -2269,6 +2269,206 @@ function library:window(properties)
 
 	local menu_open_state = WINDOW_PATH.Visible
 	local active_fade_tween = nil
+	local custom_cursor_enabled = true
+	local smooth_drag_enabled = true
+	local optimized_drag_enabled = false
+
+	-- Smooth & Optimized Dragging
+	do
+		local dragging, drag_input, drag_start, start_pos, last_target_pos, drag_tween = false, nil, nil, nil, nil, nil
+
+		local drag_outline = library:create("Frame", {
+			Parent = library.gui,
+			Name = "DragOutline",
+			Size = WINDOW_PATH.Size,
+			Position = WINDOW_PATH.Position,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 99999,
+		})
+
+		local drag_stroke = library:create("UIStroke", {
+			Parent = drag_outline,
+			Color = themes.preset.accent,
+			Thickness = 1.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		})
+		library:apply_theme(drag_stroke, "accent", "Color")
+
+		local function move_gui_object(obj, target_pos)
+			if drag_tween then
+				drag_tween:Cancel()
+				drag_tween = nil
+			end
+			if not smooth_drag_enabled then
+				obj.Position = target_pos
+				return
+			end
+			drag_tween = tween_service:Create(
+				obj,
+				TweenInfo.new(0.25, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+				{ Position = target_pos }
+			)
+			drag_tween:Play()
+		end
+
+		local function finish_dragging()
+			if not dragging then
+				return
+			end
+			dragging = false
+			if drag_outline.Visible then
+				drag_outline.Visible = false
+				if last_target_pos then
+					move_gui_object(WINDOW_PATH, last_target_pos)
+				end
+			end
+		end
+
+		WINDOW_PATH.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				drag_start = input.Position
+				start_pos = WINDOW_PATH.Position
+				last_target_pos = start_pos
+				if optimized_drag_enabled then
+					drag_outline.Size = WINDOW_PATH.Size
+					drag_outline.Position = WINDOW_PATH.Position
+					drag_outline.Visible = true
+				end
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then
+						finish_dragging()
+					end
+				end)
+			end
+		end)
+
+		WINDOW_PATH.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				drag_input = input
+			end
+		end)
+
+		library:connection(uis.InputChanged, function(input)
+			if input == drag_input and dragging then
+				local delta = input.Position - drag_start
+				local target_pos = UDim2.new(
+					start_pos.X.Scale,
+					start_pos.X.Offset + delta.X,
+					start_pos.Y.Scale,
+					start_pos.Y.Offset + delta.Y
+				)
+				last_target_pos = target_pos
+				move_gui_object(optimized_drag_enabled and drag_outline or WINDOW_PATH, target_pos)
+			end
+		end)
+
+		library:connection(uis.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				finish_dragging()
+			end
+		end)
+	end
+
+	-- Cursor Unlocker & Custom Cursor
+	do
+		local cursor_holder = library:create("Frame", {
+			Parent = library.gui,
+			Name = "RepentCursor",
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundTransparency = 1,
+			ZIndex = 999999,
+			Visible = false,
+		})
+
+		local mouse_image = library:create("ImageLabel", {
+			Parent = cursor_holder,
+			Image = "rbxassetid://76631660114196",
+			ImageColor3 = themes.preset.accent,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 999999,
+		})
+		library:apply_theme(mouse_image, "accent", "ImageColor3")
+
+		library:create("UIGradient", {
+			Parent = mouse_image,
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(99, 108, 117)),
+			}),
+		})
+
+		local saved_mouse_icon = nil
+		local saved_mouse_behavior = nil
+
+		pcall(function()
+			run:UnbindFromRenderStep("RepentCustomCursor")
+		end)
+
+		run:BindToRenderStep("RepentCustomCursor", Enum.RenderPriority.Last.Value, function()
+			local menu_open = WINDOW_PATH.Visible and menu_open_state
+			local show_cursor = menu_open and custom_cursor_enabled
+			cursor_holder.Visible = show_cursor
+
+			if menu_open then
+				if saved_mouse_behavior == nil then
+					saved_mouse_behavior = uis.MouseBehavior
+				end
+				uis.MouseBehavior = Enum.MouseBehavior.Default
+
+				if show_cursor then
+					if saved_mouse_icon == nil then
+						saved_mouse_icon = uis.MouseIconEnabled
+					end
+					uis.MouseIconEnabled = false
+					local m_pos = uis:GetMouseLocation()
+					local inset_y = library.gui.IgnoreGuiInset and 0 or gui_service:GetGuiInset().Y
+					cursor_holder.Position = UDim2.fromOffset(m_pos.X, m_pos.Y - inset_y)
+				else
+					if saved_mouse_icon == nil then
+						saved_mouse_icon = uis.MouseIconEnabled
+					end
+					uis.MouseIconEnabled = true
+				end
+			elseif saved_mouse_icon ~= nil or saved_mouse_behavior ~= nil then
+				if saved_mouse_icon ~= nil then
+					uis.MouseIconEnabled = saved_mouse_icon
+				end
+				if saved_mouse_behavior ~= nil then
+					uis.MouseBehavior = saved_mouse_behavior
+				end
+				saved_mouse_icon = nil
+				saved_mouse_behavior = nil
+			end
+		end)
+
+		library.gui.Destroying:Connect(function()
+			pcall(function()
+				run:UnbindFromRenderStep("RepentCustomCursor")
+			end)
+			uis.MouseIconEnabled = (saved_mouse_icon ~= nil) and saved_mouse_icon or true
+			if saved_mouse_behavior ~= nil then
+				uis.MouseBehavior = saved_mouse_behavior
+			end
+		end)
+	end
+
+	function cfg.toggle_custom_cursor(bool)
+		custom_cursor_enabled = bool
+	end
+
+	function cfg.toggle_smooth_drag(bool)
+		smooth_drag_enabled = bool
+	end
+
+	function cfg.toggle_optimized_drag(bool)
+		optimized_drag_enabled = bool
+	end
 
 	function cfg.set_menu_visibility(bool, pl)
 		if menu_open_state == bool then
