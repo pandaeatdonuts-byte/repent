@@ -427,22 +427,39 @@ function library:create(instance, options)
 
 	return ins
 end
---
-
-do
-	local existing = coregui:FindFirstChild("RepentUI")
-	if existing then
-		existing:Destroy()
+	--
+	local function resolve_gui_parent()
+		if type(gethui) == "function" then
+			local ok, hui = pcall(gethui)
+			if ok and hui then
+				return hui
+			end
+		end
+		local ok, cg = pcall(function()
+			return game:GetService("CoreGui")
+		end)
+		if ok and cg then
+			return cg
+		end
+		return lp:WaitForChild("PlayerGui")
 	end
-end
 
-library.gui = library:create("ScreenGui", {
-	Enabled = false,
-	Parent = coregui,
-	Name = "RepentUI",
-	DisplayOrder = 2,
-	ZIndexBehavior = 1,
-})
+	local gui_parent = resolve_gui_parent()
+
+	do
+		local existing = gui_parent:FindFirstChild("RepentUI")
+		if existing then
+			existing:Destroy()
+		end
+	end
+
+	library.gui = library:create("ScreenGui", {
+		Enabled = false,
+		Parent = gui_parent,
+		Name = "RepentUI",
+		DisplayOrder = 2,
+		ZIndexBehavior = 1,
+	})
 
 -- library functions
 function library:window(properties)
@@ -577,7 +594,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 0, 42),
@@ -677,7 +694,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 1, 40),
@@ -780,7 +797,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 0, 42),
@@ -814,7 +831,7 @@ function library:window(properties)
 
 	task.spawn(function()
 		while not library.unloaded and library.gui.Parent do
-			if flags["color_picker_anim_speed"] then
+			if flags["color_picker_anim_speed"] and (__holder.Visible or (library.active_color_anims or 0) > 0) then
 				local t = tick()
 				library.sin = math.abs(math.sin(t * flags["color_picker_anim_speed"]))
 
@@ -833,7 +850,8 @@ function library:window(properties)
 	end)
 	--
 
-	-- esp preview
+	-- esp preview (lazy-built only when enabled)
+	local function build_esp_preview()
 	local esp_preview = library:create("Frame", {
 		Parent = library.gui,
 		Name = "",
@@ -1000,7 +1018,7 @@ function library:window(properties)
 			ImageTransparency = 0.8999999761581421,
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			Image = "http://www.roblox.com/asset/?id=18245826428",
+			Image = "rbxassetid://18245826428",
 			BackgroundTransparency = 1,
 			Position = UDim2.new(0, -20, 0, -20),
 			Size = UDim2.new(1, 40, 1, 40),
@@ -1535,7 +1553,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 0, 42),
@@ -1545,6 +1563,34 @@ function library:window(properties)
 	})
 
 	library:apply_theme(glow, "accent", "ImageColor3")
+	end
+
+	if properties.esp_preview then
+		build_esp_preview()
+	else
+		local preview_names = {
+			"preview_chams",
+			"preview_corner_boxes",
+			"preview_bounding_box",
+			"preview_reload_bar",
+			"preview_weapon",
+			"preview_icons",
+			"preview_armor",
+			"preview_health",
+			"preview_filler",
+			"preview_names",
+		}
+		local esp_built = false
+		for _, fn_name in ipairs(preview_names) do
+			cfg[fn_name] = function(...)
+				if not esp_built then
+					esp_built = true
+					build_esp_preview()
+				end
+				return cfg[fn_name](...)
+			end
+		end
+	end
 	--
 
 	-- playerlist
@@ -1995,7 +2041,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 0, 42),
@@ -2206,7 +2252,7 @@ function library:window(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 0, 42),
@@ -2405,6 +2451,9 @@ function library:window(properties)
 
 		WINDOW_PATH.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if (input.Position.Y - WINDOW_PATH.AbsolutePosition.Y) > 62 then
+					return
+				end
 				dragging = true
 				drag_start = input.Position
 				start_pos = WINDOW_PATH.Position
@@ -2490,19 +2539,25 @@ function library:window(properties)
 		run:BindToRenderStep("RepentCustomCursor", Enum.RenderPriority.Last.Value, function()
 			local menu_open = WINDOW_PATH.Visible and menu_open_state
 			local show_cursor = menu_open and custom_cursor_enabled
-			cursor_holder.Visible = show_cursor
+			if cursor_holder.Visible ~= show_cursor then
+				cursor_holder.Visible = show_cursor
+			end
 
 			if menu_open then
 				if saved_mouse_behavior == nil then
 					saved_mouse_behavior = uis.MouseBehavior
 				end
-				uis.MouseBehavior = Enum.MouseBehavior.Default
+				if uis.MouseBehavior ~= Enum.MouseBehavior.Default then
+					uis.MouseBehavior = Enum.MouseBehavior.Default
+				end
 
 				if show_cursor then
 					if saved_mouse_icon == nil then
 						saved_mouse_icon = uis.MouseIconEnabled
 					end
-					uis.MouseIconEnabled = false
+					if uis.MouseIconEnabled ~= false then
+						uis.MouseIconEnabled = false
+					end
 					local m_pos = uis:GetMouseLocation()
 					local inset_y = library.gui.IgnoreGuiInset and 0 or gui_service:GetGuiInset().Y
 					cursor_holder.Position = UDim2.fromOffset(m_pos.X, m_pos.Y - inset_y)
@@ -2510,7 +2565,9 @@ function library:window(properties)
 					if saved_mouse_icon == nil then
 						saved_mouse_icon = uis.MouseIconEnabled
 					end
-					uis.MouseIconEnabled = true
+					if uis.MouseIconEnabled ~= true then
+						uis.MouseIconEnabled = true
+					end
 				end
 			elseif saved_mouse_icon ~= nil or saved_mouse_behavior ~= nil then
 				if saved_mouse_icon ~= nil then
@@ -2788,7 +2845,7 @@ function library:notification(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, 0),
 		Size = UDim2.new(0, 42, 1, 40),
@@ -2897,7 +2954,7 @@ function library:tab(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 1, 40),
@@ -3600,7 +3657,7 @@ function library:hitpart_picker(properties)
 			ImageTransparency = 0.8999999761581421,
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			Image = "http://www.roblox.com/asset/?id=18245826428",
+			Image = "rbxassetid://18245826428",
 			BackgroundTransparency = 1,
 			Position = UDim2.new(0, -20, 0, -20),
 			Size = UDim2.new(1, 40, 1, 40),
@@ -3727,7 +3784,7 @@ function library:toggle(properties)
 		ImageTransparency = 0.75,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -12, 0, -12),
 		Size = UDim2.new(1, 24, 1, 24),
@@ -3758,9 +3815,46 @@ function library:toggle(properties)
 	})
 	--
 
+	local toggle_tweens = {}
 	function cfg.set(bool)
-		icon_2.Visible = bool
-		glow.Visible = bool
+		cfg.enabled = bool
+		for _, t in ipairs(toggle_tweens) do
+			t:Cancel()
+		end
+		table.clear(toggle_tweens)
+
+		local info = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		if bool then
+			if not icon_2.Visible then
+				icon_2.BackgroundTransparency = 1
+				icon_2.Visible = true
+			end
+			if not glow.Visible then
+				glow.ImageTransparency = 1
+				glow.Visible = true
+			end
+			local t1 = tween_service:Create(icon_2, info, { BackgroundTransparency = 0 })
+			local t2 = tween_service:Create(glow, info, { ImageTransparency = 0.5 })
+			local t3 = tween_service:Create(object, info, { TextColor3 = Color3.fromRGB(230, 230, 230) })
+			toggle_tweens = { t1, t2, t3 }
+			t1:Play()
+			t2:Play()
+			t3:Play()
+		else
+			local t1 = tween_service:Create(icon_2, info, { BackgroundTransparency = 1 })
+			local t2 = tween_service:Create(glow, info, { ImageTransparency = 1 })
+			local t3 = tween_service:Create(object, info, { TextColor3 = themes.preset.text })
+			toggle_tweens = { t1, t2, t3 }
+			t1:Play()
+			t2:Play()
+			t3:Play()
+			t1.Completed:Connect(function()
+				if not cfg.enabled then
+					icon_2.Visible = false
+					glow.Visible = false
+				end
+			end)
+		end
 
 		flags[cfg.flag] = bool
 
@@ -3918,7 +4012,7 @@ function library:slider(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -18, 0, -18),
 		Size = UDim2.new(1, 36, 1, 36),
@@ -3976,6 +4070,7 @@ function library:slider(properties)
 		PaddingBottom = UDim.new(0, -17),
 	})
 
+	local slider_tween = nil
 	function cfg.set(value)
 		if type(value) ~= "number" then
 			return
@@ -3983,7 +4078,17 @@ function library:slider(properties)
 
 		cfg.value = math.clamp(library:round(value, cfg.intervals), cfg.min, cfg.max)
 
-		fill_inline.Size = dim2((cfg.value - cfg.min) / (cfg.max - cfg.min), 0, 1, 0)
+		local target_size = dim2((cfg.value - cfg.min) / (cfg.max - cfg.min), 0, 1, 0)
+		if slider_tween then
+			slider_tween:Cancel()
+		end
+		slider_tween = tween_service:Create(
+			fill_inline,
+			TweenInfo.new(0.2, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+			{ Size = target_size }
+		)
+		slider_tween:Play()
+
 		VALUE_TEXT.Text = tostring(cfg.value) .. cfg.suffix
 		flags[cfg.flag] = cfg.value
 
@@ -4427,7 +4532,7 @@ function library:colorpicker(properties)
 		ImageTransparency = 0.8999999761581421,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Image = "http://www.roblox.com/asset/?id=18245826428",
+		Image = "rbxassetid://18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
 		Size = UDim2.new(1, 40, 1, 40),
@@ -5464,6 +5569,11 @@ function library:keybind(properties)
 	keybind.MouseButton1Down:Connect(function()
 		task.wait()
 		keybind.Text = "..."
+		tween_service:Create(
+			keybind,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ TextColor3 = themes.preset.accent }
+		):Play()
 
 		cfg.binding = library:connection(uis.InputBegan, function(input, game_event)
 			if input.UserInputType == Enum.UserInputType.Keyboard then
@@ -5483,6 +5593,11 @@ function library:keybind(properties)
 				key = cfg.key,
 				mode = cfg.mode,
 			})
+			tween_service:Create(
+				keybind,
+				TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+				{ TextColor3 = Color3.fromRGB(170, 170, 170) }
+			):Play()
 			cfg.binding:Disconnect()
 			cfg.binding = nil
 		end)
