@@ -392,20 +392,6 @@ function library:create(instance, options)
 
 	return ins
 end
-
-function library:tween(instance, properties, duration, style, direction)
-	local tween = tween_service:Create(
-		instance,
-		TweenInfo.new(
-			duration or 0.18,
-			style or Enum.EasingStyle.Quart,
-			direction or Enum.EasingDirection.Out
-		),
-		properties
-	)
-	tween:Play()
-	return tween
-end
 --
 
 library.gui = library:create("ScreenGui", {
@@ -2222,123 +2208,10 @@ function library:window(properties)
 		__holder.Visible = bool
 	end
 
-	local window_scale = library:create("UIScale", {
-		Parent = WINDOW_PATH,
-		Scale = 1,
-	})
-	local menu_anim_id = 0
-	local menu_base_pos = WINDOW_PATH.Position
-	local menu_open_state = WINDOW_PATH.Visible
-	local menu_animating = false
-	local active_menu_tweens = {}
-	local transparency_cache = setmetatable({}, { __mode = "k" })
-
-	local function cancel_menu_tweens()
-		for _, t in ipairs(active_menu_tweens) do
-			t:Cancel()
-		end
-		table.clear(active_menu_tweens)
-	end
-
-	local function track_tween(instance, props, duration, style, direction)
-		local t = library:tween(instance, props, duration, style, direction)
-		active_menu_tweens[#active_menu_tweens + 1] = t
-		return t
-	end
-
-	local function cache_and_fade(root, hiding, duration)
-		local targets = { root }
-		for _, desc in ipairs(root:GetDescendants()) do
-			targets[#targets + 1] = desc
-		end
-
-		for _, obj in ipairs(targets) do
-			local cached = transparency_cache[obj]
-			if not cached then
-				cached = {}
-				if obj:IsA("GuiObject") then
-					cached.BackgroundTransparency = obj.BackgroundTransparency
-				end
-				if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-					cached.TextTransparency = obj.TextTransparency
-					cached.TextStrokeTransparency = obj.TextStrokeTransparency
-				end
-				if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
-					cached.ImageTransparency = obj.ImageTransparency
-				end
-				if obj:IsA("ScrollingFrame") then
-					cached.ScrollBarImageTransparency = obj.ScrollBarImageTransparency
-				end
-				if obj:IsA("UIStroke") then
-					cached.Transparency = obj.Transparency
-				end
-				transparency_cache[obj] = cached
-			end
-
-			local props = {}
-			for prop, base_val in pairs(cached) do
-				props[prop] = hiding and 1 or base_val
-			end
-
-			if next(props) ~= nil then
-				track_tween(obj, props, duration, hiding and Enum.EasingStyle.Quad or Enum.EasingStyle.Quart, hiding and Enum.EasingDirection.In or Enum.EasingDirection.Out)
-			end
-		end
-	end
-
 	function cfg.set_menu_visibility(bool, pl)
-		if menu_open_state == bool then
-			return
-		end
-		menu_open_state = bool
-		menu_anim_id += 1
-		local current_id = menu_anim_id
+		WINDOW_PATH.Visible = bool
 
-		if not menu_animating and WINDOW_PATH.Visible then
-			menu_base_pos = WINDOW_PATH.Position
-		end
-		cancel_menu_tweens()
-		menu_animating = true
-
-		local shrink_scale = 0.85
-		local w = WINDOW_PATH.Size.X.Offset
-		local h = WINDOW_PATH.Size.Y.Offset
-		local dx = (w * (1 - shrink_scale)) / 2
-		local dy = (h * (1 - shrink_scale)) / 2
-		local shrunk_pos = UDim2.new(menu_base_pos.X.Scale, menu_base_pos.X.Offset + dx, menu_base_pos.Y.Scale, menu_base_pos.Y.Offset + dy)
-
-		if bool then
-			if not WINDOW_PATH.Visible then
-				WINDOW_PATH.Position = shrunk_pos
-				window_scale.Scale = shrink_scale
-			end
-			WINDOW_PATH.Visible = true
-			playerlist.Visible = flags["player_list"] and true or false
-
-			local scale_tween = track_tween(window_scale, { Scale = 1 }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			track_tween(WINDOW_PATH, { Position = menu_base_pos }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			cache_and_fade(WINDOW_PATH, false, 0.2)
-
-			scale_tween.Completed:Connect(function()
-				if menu_anim_id == current_id then
-					menu_animating = false
-				end
-			end)
-		else
-			playerlist.Visible = false
-			local scale_tween = track_tween(window_scale, { Scale = shrink_scale }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-			track_tween(WINDOW_PATH, { Position = shrunk_pos }, 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-			cache_and_fade(WINDOW_PATH, true, 0.16)
-
-			scale_tween.Completed:Connect(function()
-				if menu_anim_id == current_id and not menu_open_state then
-					WINDOW_PATH.Visible = false
-					WINDOW_PATH.Position = menu_base_pos
-					window_scale.Scale = 1
-					menu_animating = false
-				end
-			end)
-		end
+		playerlist.Visible = flags["player_list"] and bool or false
 	end
 
 	return setmetatable(cfg, library)
