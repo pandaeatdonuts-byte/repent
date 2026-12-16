@@ -769,25 +769,81 @@ function library:window(properties)
 
 	library:apply_theme(accent_line, "accent", "BackgroundColor3")
 
-	local name = library:create("TextLabel", {
+	local brand_text, rest_text = string.match(cfg.name, "^(%S+)(.*)$")
+	brand_text = brand_text or cfg.name
+	rest_text = rest_text or ""
+
+	local title_holder = library:create("Frame", {
 		Parent = main,
 		Name = "",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 16, 0, 10),
+		Size = UDim2.new(1, -32, 0, 16),
+		ZIndex = 2,
+	})
+
+	library:create("UIListLayout", {
+		Parent = title_holder,
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	local name = library:create("TextLabel", {
+		Parent = title_holder,
+		Name = "",
+		LayoutOrder = 1,
 		FontFace = library.font,
 		TextColor3 = themes.preset.accent,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
-		Text = cfg.name,
+		Text = brand_text,
 		TextStrokeTransparency = 0.5,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 16, 0, 10),
-		Size = UDim2.new(1, -32, 0, 16),
-		ZIndex = 2,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		ZIndex = 3,
 		TextSize = 13,
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	})
-
 	library:apply_theme(name, "accent", "TextColor3")
+
+	local name_glow = library:create("ImageLabel", {
+		Parent = name,
+		Name = "",
+		ImageColor3 = themes.preset.accent,
+		ScaleType = Enum.ScaleType.Slice,
+		ImageTransparency = 0.85,
+		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://18245826428",
+		Position = UDim2.new(0, -14, 0, -14),
+		Size = UDim2.new(1, 28, 1, 28),
+		ZIndex = 2,
+		SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+	})
+	library:apply_theme(name_glow, "accent", "ImageColor3")
+
+	if rest_text ~= "" then
+		library:create("TextLabel", {
+			Parent = title_holder,
+			Name = "",
+			LayoutOrder = 2,
+			FontFace = library.font,
+			TextColor3 = Color3.fromRGB(225, 225, 225),
+			BorderColor3 = Color3.fromRGB(0, 0, 0),
+			Text = rest_text,
+			TextStrokeTransparency = 0.5,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			BorderSizePixel = 0,
+			BackgroundTransparency = 1,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.new(0, 0, 1, 0),
+			ZIndex = 3,
+			TextSize = 13,
+		})
+	end
 
 	local glow = library:create("ImageLabel", {
 		Parent = inline1,
